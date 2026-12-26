@@ -108,11 +108,7 @@ class MjpegServer(
     }
 
     private fun serveSnapshot(output: OutputStream) {
-        val frame = latestJpeg.get()
-        if (frame == null) {
-            serveText(output, "text/plain", "Sem imagem ainda")
-            return
-        }
+        val frame = latestJpeg.get() ?: return
         val header = (
             "HTTP/1.1 200 OK\r\n" +
             "Content-Type: image/jpeg\r\n" +
@@ -144,40 +140,29 @@ class MjpegServer(
         <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>VigiCam - Monitor Web</title>
+            <title>VigiCam - Rede Local</title>
             <style>
                 body { margin: 0; font-family: Arial, sans-serif; background: #0f172a; color: #fff; text-align: center; }
                 header { background: #1A3A4A; padding: 14px; font-size: 20px; font-weight: bold; }
                 .wrap { max-width: 820px; margin: 16px auto; padding: 0 12px; }
-                img { width: 100%; border-radius: 10px; background: #000; border: 2px solid #1e293b; }
+                img { max-width: 100%; max-height: 72vh; border-radius: 10px; background: #000; }
                 .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
                 button, a.btn {
                     background: #225368; color: #fff; border: none; padding: 12px 18px;
                     border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; text-decoration: none;
                 }
-                button:hover, a.btn:hover { background: #2c6b85; }
-                #status { margin-top: 10px; font-size: 13px; color: #94a3b8; }
             </style>
         </head>
         <body>
-            <header>VigiCam — Monitor Ao Vivo</header>
+            <header>VigiCam — Rede Local</header>
             <div class="wrap">
-                <img src="/stream" alt="Transmissão ao vivo" />
-                <div id="status">Conectado na rede local</div>
+                <img src="/stream" alt="Ao vivo" />
                 <div class="controls">
                     <button onclick="fetch('/api/torch')">Lanterna</button>
                     <button onclick="fetch('/api/switch')">Alternar Câmera</button>
                     <a class="btn" href="/snapshot" download="vigicam_foto.jpg">Tirar Foto</a>
                 </div>
             </div>
-            <script>
-                setInterval(() => {
-                    fetch('/api/status').then(r => r.json()).then(d => {
-                        document.getElementById('status').innerText =
-                            'Bateria da câmera: ' + d.battery + '% | ' + (d.charging ? 'Carregando' : 'Na bateria');
-                    }).catch(() => {});
-                }, 5000);
-            </script>
         </body>
         </html>
         """.trimIndent()

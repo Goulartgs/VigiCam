@@ -1,3 +1,3 @@
-# VigiCam — Compilação automática na nuvem (GitHub Actions)
+# VigiCam v4 — Pronto para GitHub
 
-Este projeto já inclui o workflow `.github/workflows/build-apk.yml` para gerar o APK gratuitamente na nuvem sem precisar instalar o Android Studio no PC.
+Já configurado com a URL do Firebase (`https://vigicam-e6381-default-rtdb.firebaseio.com`), rotação automática corrigida e workflow do GitHub Actions para gerar o APK na nuvem.

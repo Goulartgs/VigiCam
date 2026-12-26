@@ -33,22 +33,31 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 class CameraModeActivity : AppCompatActivity() {
 
     private lateinit var previewView: PreviewView
     private lateinit var tvIpAddress: TextView
+    private lateinit var tvCloudInfo: TextView
     private lateinit var tvBatteryInfo: TextView
     private lateinit var tvLiveBadge: TextView
     private lateinit var btnToggleStream: Button
     private lateinit var screenOffOverlay: FrameLayout
 
     private lateinit var cameraExecutor: ExecutorService
+    private val cloudExecutor = Executors.newFixedThreadPool(2)
     private var camera: Camera? = null
     private var lensFacing = CameraSelector.LENS_FACING_BACK
     private var isTorchOn = false
-    private var isStreaming = true
+    private val isStreaming = AtomicBoolean(true)
+    private val isActive = AtomicBoolean(true)
+    private val latestCloudJpeg = AtomicReference<ByteArray?>(null)
+
     private var mjpegServer: MjpegServer? = null
+    private var firebaseUrl: String = ""
+    private var roomCode: String = "sala01"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,6 +66,7 @@ class CameraModeActivity : AppCompatActivity() {
 
         previewView = findViewById(R.id.previewView)
         tvIpAddress = findViewById(R.id.tvIpAddress)
+        tvCloudInfo = findViewById(R.id.tvCloudInfo)
         tvBatteryInfo = findViewById(R.id.tvBatteryInfo)
         tvLiveBadge = findViewById(R.id.tvLiveBadge)
         btnToggleStream = findViewById(R.id.btnToggleStream)
@@ -64,9 +74,20 @@ class CameraModeActivity : AppCompatActivity() {
 
         cameraExecutor = Executors.newSingleThreadExecutor()
 
+        val prefs = getSharedPreferences("vigicam_prefs", MODE_PRIVATE)
+        firebaseUrl = prefs.getString("firebase_url", MainActivity.DEFAULT_FIREBASE_URL) ?: MainActivity.DEFAULT_FIREBASE_URL
+        roomCode = prefs.getString("room_code", "sala01") ?: "sala01"
+
         val ip = getLocalIpAddress()
-        tvIpAddress.text = "http://$ip:8080"
+        tvIpAddress.text = "Wi-Fi Local: http://$ip:8080"
         updateBatteryText()
+
+        if (firebaseUrl.startsWith("http")) {
+            tvCloudInfo.text = "● Nuvem ativa | Código: $roomCode"
+            startCloudLoops()
+        } else {
+            tvCloudInfo.text = "Nuvem desativada (apenas Wi-Fi local)"
+        }
 
         mjpegServer = MjpegServer(
             port = 8080,
@@ -80,11 +101,12 @@ class CameraModeActivity : AppCompatActivity() {
         mjpegServer?.start()
 
         btnToggleStream.setOnClickListener {
-            isStreaming = !isStreaming
-            if (isStreaming) {
+            val next = !isStreaming.get()
+            isStreaming.set(next)
+            if (next) {
                 mjpegServer?.start()
                 btnToggleStream.text = "■ PARAR TRANSMISSÃO"
-                tvLiveBadge.text = "● TRANSMITINDO AO VIVO"
+                tvLiveBadge.text = "● TRANSMITINDO"
             } else {
                 mjpegServer?.stop()
                 btnToggleStream.text = "▶ INICIAR TRANSMISSÃO"
@@ -112,6 +134,33 @@ class CameraModeActivity : AppCompatActivity() {
         }
     }
 
+    private fun startCloudLoops() {
+        cloudExecutor.execute {
+            while (isActive.get()) {
+                if (isStreaming.get()) {
+                    val frame = latestCloudJpeg.get()
+                    if (frame != null) {
+                        val (pct, charging) = getBatteryStatus()
+                        CloudSync.uploadFrame(firebaseUrl, roomCode, frame, pct, charging)
+                    }
+                }
+                Thread.sleep(500)
+            }
+        }
+
+        cloudExecutor.execute {
+            while (isActive.get()) {
+                val cmd = CloudSync.pollCommand(firebaseUrl, roomCode)
+                if (cmd == "torch") {
+                    runOnUiThread { toggleTorch() }
+                } else if (cmd == "switch") {
+                    runOnUiThread { switchCamera() }
+                }
+                Thread.sleep(1500)
+            }
+        }
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 101 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
@@ -131,15 +180,16 @@ class CameraModeActivity : AppCompatActivity() {
             }
 
             val imageAnalysis = ImageAnalysis.Builder()
-                .setTargetResolution(Size(1280, 720))
+                .setTargetResolution(Size(640, 480))
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
 
             imageAnalysis.setAnalyzer(cameraExecutor) { image ->
-                if (isStreaming) {
-                    val jpeg = imageProxyToJpeg(image)
+                if (isStreaming.get()) {
+                    val jpeg = imageProxyToRotatedJpeg(image)
                     if (jpeg != null) {
                         mjpegServer?.updateFrame(jpeg)
+                        latestCloudJpeg.set(jpeg)
                     }
                 }
                 image.close()
@@ -176,7 +226,7 @@ class CameraModeActivity : AppCompatActivity() {
         window.attributes = params
     }
 
-    private fun imageProxyToJpeg(image: ImageProxy): ByteArray? {
+    private fun imageProxyToRotatedJpeg(image: ImageProxy): ByteArray? {
         return try {
             val yBuffer = image.planes[0].buffer
             val uBuffer = image.planes[1].buffer
@@ -193,26 +243,21 @@ class CameraModeActivity : AppCompatActivity() {
 
             val yuvImage = YuvImage(nv21, ImageFormat.NV21, image.width, image.height, null)
             val rawOut = ByteArrayOutputStream()
-            yuvImage.compressToJpeg(Rect(0, 0, image.width, image.height), 75, rawOut)
+            yuvImage.compressToJpeg(Rect(0, 0, image.width, image.height), 65, rawOut)
             val rawBytes = rawOut.toByteArray()
 
             val rotation = image.imageInfo.rotationDegrees
-            if (rotation == 0) {
-                return rawBytes
-            }
+            if (rotation == 0) return rawBytes
 
             val bitmap = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size) ?: return rawBytes
-            val matrix = Matrix().apply {
-                postRotate(rotation.toFloat())
-            }
-            val rotatedBitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+            val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
+            val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
             bitmap.recycle()
 
-            val rotatedOut = ByteArrayOutputStream()
-            rotatedBitmap.compress(Bitmap.CompressFormat.JPEG, 65, rotatedOut)
-            rotatedBitmap.recycle()
-
-            rotatedOut.toByteArray()
+            val out = ByteArrayOutputStream()
+            rotated.compress(Bitmap.CompressFormat.JPEG, 55, out)
+            rotated.recycle()
+            out.toByteArray()
         } catch (_: Exception) {
             null
         }
@@ -231,7 +276,7 @@ class CameraModeActivity : AppCompatActivity() {
     private fun updateBatteryText() {
         val (pct, charging) = getBatteryStatus()
         val state = if (charging) "Carregando" else "Na bateria"
-        tvBatteryInfo.text = "Bateria: $pct% ($state) | 720p @ 15 FPS"
+        tvBatteryInfo.text = "Bateria: $pct% ($state)"
     }
 
     private fun getLocalIpAddress(): String {
@@ -254,7 +299,9 @@ class CameraModeActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        isActive.set(false)
         mjpegServer?.stop()
         cameraExecutor.shutdown()
+        cloudExecutor.shutdownNow()
     }
 }

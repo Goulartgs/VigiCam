@@ -1,95 +1,97 @@
 package com.vigicam.app
 
-import android.annotation.SuppressLint
+import android.graphics.BitmapFactory
 import android.os.Bundle
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.util.Base64
 import android.widget.Button
-import android.widget.EditText
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MonitorModeActivity : AppCompatActivity() {
 
-    private lateinit var etCameraUrl: EditText
-    private lateinit var webViewStream: WebView
+    private lateinit var ivStream: ImageView
     private lateinit var tvMonitorStatus: TextView
-    private var baseUrl: String = ""
-    private val executor = Executors.newSingleThreadExecutor()
+    private lateinit var tvRemoteBattery: TextView
+    private lateinit var tvMonitorSubtitle: TextView
 
-    @SuppressLint("SetJavaScriptEnabled")
+    private val isActive = AtomicBoolean(true)
+    private val executor = Executors.newFixedThreadPool(2)
+    private var firebaseUrl: String = ""
+    private var roomCode: String = "sala01"
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_monitor_mode)
 
-        etCameraUrl = findViewById(R.id.etCameraUrl)
-        webViewStream = findViewById(R.id.webViewStream)
+        ivStream = findViewById(R.id.ivStream)
         tvMonitorStatus = findViewById(R.id.tvMonitorStatus)
+        tvRemoteBattery = findViewById(R.id.tvRemoteBattery)
+        tvMonitorSubtitle = findViewById(R.id.tvMonitorSubtitle)
 
-        webViewStream.settings.javaScriptEnabled = true
-        webViewStream.settings.loadWithOverviewMode = true
-        webViewStream.settings.useWideViewPort = true
-        webViewStream.webViewClient = WebViewClient()
+        val prefs = getSharedPreferences("vigicam_prefs", MODE_PRIVATE)
+        firebaseUrl = prefs.getString("firebase_url", MainActivity.DEFAULT_FIREBASE_URL) ?: MainActivity.DEFAULT_FIREBASE_URL
+        roomCode = prefs.getString("room_code", "sala01") ?: "sala01"
 
-        findViewById<Button>(R.id.btnConnect).setOnClickListener {
-            var input = etCameraUrl.text.toString().trim()
-            if (input.isEmpty()) {
-                Toast.makeText(this, "Digite o IP da câmera", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            if (!input.startsWith("http://") && !input.startsWith("https://")) {
-                input = "http://$input"
-            }
-            baseUrl = input.trimEnd('/')
-            loadStream()
-        }
+        tvMonitorSubtitle.text = "MODO MONITOR | Código: $roomCode"
 
         findViewById<Button>(R.id.btnRemoteTorch).setOnClickListener {
-            sendRemoteCommand("/api/torch")
+            sendRemoteCommand("torch")
         }
 
         findViewById<Button>(R.id.btnRemoteSwitch).setOnClickListener {
-            sendRemoteCommand("/api/switch")
+            sendRemoteCommand("switch")
         }
 
-        findViewById<Button>(R.id.btnReload).setOnClickListener {
-            if (baseUrl.isNotEmpty()) loadStream()
-        }
+        startPolling()
     }
 
-    private fun loadStream() {
-        tvMonitorStatus.text = "● AO VIVO"
-        val html = """
-            <html>
-            <body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;">
-                <img src="$baseUrl/stream" style="width:100%;height:auto;max-height:100vh;object-fit:contain;" />
-            </body>
-            </html>
-        """.trimIndent()
-        webViewStream.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null)
-    }
-
-    private fun sendRemoteCommand(endpoint: String) {
-        if (baseUrl.isEmpty()) {
-            Toast.makeText(this, "Conecte-se a uma câmera primeiro", Toast.LENGTH_SHORT).show()
-            return
-        }
+    private fun startPolling() {
         executor.execute {
-            try {
-                val conn = URL("$baseUrl$endpoint").openConnection() as HttpURLConnection
-                conn.requestMethod = "GET"
-                conn.connectTimeout = 3000
-                conn.responseCode
-                conn.disconnect()
-            } catch (_: Exception) {
+            while (isActive.get()) {
+                val data = CloudSync.fetchFrame(firebaseUrl, roomCode)
+                if (data != null) {
+                    val b64 = data.optString("img", "")
+                    val battery = data.optInt("battery", 0)
+                    val charging = data.optBoolean("charging", false)
+                    if (b64.isNotEmpty()) {
+                        try {
+                            val bytes = Base64.decode(b64, Base64.DEFAULT)
+                            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            if (bmp != null) {
+                                runOnUiThread {
+                                    ivStream.setImageBitmap(bmp)
+                                    tvMonitorStatus.text = "● AO VIVO"
+                                    val st = if (charging) "Carregando" else "Na bateria"
+                                    tvRemoteBattery.text = "Bateria da câmera: $battery% ($st)"
+                                }
+                            }
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+                Thread.sleep(500)
+            }
+        }
+    }
+
+    private fun sendRemoteCommand(action: String) {
+        executor.execute {
+            val ok = CloudSync.sendCommand(firebaseUrl, roomCode, action)
+            if (!ok) {
                 runOnUiThread {
                     Toast.makeText(this, "Falha ao enviar comando", Toast.LENGTH_SHORT).show()
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        isActive.set(false)
+        executor.shutdownNow()
     }
 }
