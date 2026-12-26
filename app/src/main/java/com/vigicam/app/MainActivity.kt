@@ -2,15 +2,19 @@ package com.vigicam.app
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Button
+import android.view.View
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var etFirebaseUrl: EditText
-    private lateinit var etRoomCode: EditText
+    private lateinit var etCameraName: EditText
+    private lateinit var tvActiveBanner: TextView
+    private lateinit var tvCameraBtnTitle: TextView
 
     companion object {
         const val DEFAULT_FIREBASE_URL = "https://vigicam-e6381-default-rtdb.firebaseio.com"
@@ -21,22 +25,29 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         etFirebaseUrl = findViewById(R.id.etFirebaseUrl)
-        etRoomCode = findViewById(R.id.etRoomCode)
+        etCameraName = findViewById(R.id.etCameraName)
+        tvActiveBanner = findViewById(R.id.tvActiveBanner)
+        tvCameraBtnTitle = findViewById(R.id.tvCameraBtnTitle)
 
         val prefs = getSharedPreferences("vigicam_prefs", MODE_PRIVATE)
         val savedUrl = prefs.getString("firebase_url", "") ?: ""
         etFirebaseUrl.setText(if (savedUrl.isNotBlank()) savedUrl else DEFAULT_FIREBASE_URL)
-        etRoomCode.setText(prefs.getString("room_code", "sala01"))
+        etCameraName.setText(prefs.getString("camera_name", "Sala"))
 
-        findViewById<Button>(R.id.btnCameraMode).setOnClickListener {
+        findViewById<LinearLayout>(R.id.btnCameraMode).setOnClickListener {
+            val url = etFirebaseUrl.text.toString().trim()
+            if (!url.startsWith("http")) {
+                Toast.makeText(this, "Informe a URL do Firebase", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             savePrefs()
             startActivity(Intent(this, CameraModeActivity::class.java))
         }
 
-        findViewById<Button>(R.id.btnMonitorMode).setOnClickListener {
+        findViewById<LinearLayout>(R.id.btnMonitorMode).setOnClickListener {
             val url = etFirebaseUrl.text.toString().trim()
             if (!url.startsWith("http")) {
-                Toast.makeText(this, "Cole a URL do Firebase primeiro", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Informe a URL do Firebase", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             savePrefs()
@@ -44,13 +55,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (CameraBackgroundService.isRunning) {
+            tvActiveBanner.visibility = View.VISIBLE
+            tvCameraBtnTitle.text = "ABRIR CÂMERA ATIVA (${CameraBackgroundService.activeCameraName})"
+        } else {
+            tvActiveBanner.visibility = View.GONE
+            tvCameraBtnTitle.text = "ATIVAR MODO CÂMERA"
+        }
+    }
+
     private fun savePrefs() {
         val url = etFirebaseUrl.text.toString().trim().trimEnd('/')
-        val room = etRoomCode.text.toString().trim().ifEmpty { "sala01" }
+        val name = etCameraName.text.toString().trim().ifEmpty { "Camera" }
         getSharedPreferences("vigicam_prefs", MODE_PRIVATE)
             .edit()
             .putString("firebase_url", url)
-            .putString("room_code", room)
+            .putString("camera_name", name)
             .apply()
     }
 }

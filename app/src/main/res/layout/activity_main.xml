@@ -2,114 +2,196 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_light">
+    android:background="@color/bg_dark"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="22dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- Cabeçalho Moderno -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="VigiCam"
-            android:textColor="@color/primary_dark"
-            android:textSize="34sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="24dp"
-            android:gravity="center"
-            android:text="Vídeo liso em tempo real (WebRTC)"
-            android:textColor="@color/text_muted"
-            android:textSize="14sp" />
+            <ImageView
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:src="@drawable/ic_vigicam_logo"
+                android:contentDescription="Logo VigiCam" />
 
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="VigiCam Pro"
+                    android:textColor="@color/text_primary"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Central Multi-Câmeras • WebRTC"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvActiveBanner"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_badge_live"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:text="● ATIVA"
+                android:textColor="#F87171"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Card de Identificação da Câmera -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="20dp"
-            android:background="@color/card_white"
-            android:elevation="2dp"
+            android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="18dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="CONFIGURAÇÃO DE INTERNET (FIREBASE)"
-                android:textColor="@color/primary_dark"
-                android:textSize="12sp"
+                android:text="IDENTIFICAÇÃO DESTE APARELHO"
+                android:textColor="@color/accent_cyan"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
-            <EditText
-                android:id="@+id/etFirebaseUrl"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="8dp"
-                android:hint="https://seu-app-default-rtdb.firebaseio.com"
-                android:inputType="textUri"
-                android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Nome desta câmera (ex: Sala, Garagem, Quarto)"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
 
             <EditText
-                android:id="@+id/etRoomCode"
+                android:id="@+id/etCameraName"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:layout_marginTop="8dp"
-                android:hint="Código da câmera (ex: sala01)"
-                android:inputType="text"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_input"
+                android:hint="Ex: Sala de Estar"
+                android:inputType="textCapWords"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_secondary"
                 android:textSize="14sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="Servidor Nuvem (Firebase)"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/etFirebaseUrl"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
                 android:layout_marginTop="6dp"
-                android:text="Use o mesmo código no celular antigo e no monitor."
-                android:textColor="@color/text_muted"
+                android:background="@drawable/bg_input"
+                android:hint="https://seu-app-default-rtdb.firebaseio.com"
+                android:inputType="textUri"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Dê um nome diferente para cada celular antigo. Todos aparecerão juntos na Central de Câmeras."
+                android:textColor="@color/text_secondary"
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <Button
+        <!-- Botão Modo Câmera -->
+        <LinearLayout
             android:id="@+id/btnCameraMode"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:backgroundTint="@color/primary_dark"
-            android:text="1. MODO CÂMERA (Celular Antigo)"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="18dp"
-            android:text="Transmite vídeo contínuo liso pela Internet"
-            android:textColor="@color/text_muted"
-            android:textSize="12sp" />
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_btn_primary"
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:padding="18dp">
 
-        <Button
+            <TextView
+                android:id="@+id/tvCameraBtnTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ATIVAR MODO CÂMERA"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Roda em segundo plano mesmo fora do app até você desativar"
+                android:textColor="#E0F2FE"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Botão Modo Monitor -->
+        <LinearLayout
             android:id="@+id/btnMonitorMode"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:backgroundTint="@color/accent_green"
-            android:text="2. MODO MONITOR (Assistir de Qualquer Lugar)"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Assiste em tempo real de qualquer Wi-Fi ou 4G/5G"
-            android:textColor="@color/text_muted"
-            android:textSize="12sp" />
+            android:background="@drawable/bg_btn_emerald"
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="CENTRAL DE CÂMERAS (MONITOR)"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Assista vários celulares ao mesmo tempo de qualquer lugar"
+                android:textColor="#D1FAE5"
+                android:textSize="12sp" />
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>

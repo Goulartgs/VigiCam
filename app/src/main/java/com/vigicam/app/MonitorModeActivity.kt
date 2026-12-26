@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
 class MonitorModeActivity : AppCompatActivity() {
@@ -19,10 +18,7 @@ class MonitorModeActivity : AppCompatActivity() {
         webViewMonitor = findViewById(R.id.webViewMonitor)
 
         val prefs = getSharedPreferences("vigicam_prefs", MODE_PRIVATE)
-        val firebaseUrl = prefs.getString("firebase_url", MainActivity.DEFAULT_FIREBASE_URL) ?: MainActivity.DEFAULT_FIREBASE_URL
-        val roomCode = prefs.getString("room_code", "sala01") ?: "sala01"
-
-        findViewById<TextView>(R.id.tvMonitorSubtitle).text = "MODO MONITOR | Código: $roomCode"
+        val firebaseUrl = (prefs.getString("firebase_url", MainActivity.DEFAULT_FIREBASE_URL) ?: MainActivity.DEFAULT_FIREBASE_URL).trimEnd('/')
 
         webViewMonitor.settings.javaScriptEnabled = true
         webViewMonitor.settings.domStorageEnabled = true
@@ -31,100 +27,152 @@ class MonitorModeActivity : AppCompatActivity() {
 
         val html = """
         <!DOCTYPE html>
-        <html>
+        <html lang="pt-BR">
         <head>
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <style>
-            body { margin: 0; background: #0f172a; color: #fff; font-family: Arial, sans-serif; display: flex; flex-direction: column; height: 100vh; }
-            video { width: 100%; flex: 1; background: #000; object-fit: contain; }
-            #status { padding: 10px; font-size: 13px; text-align: center; color: #94a3b8; }
-            .bar { display: flex; gap: 8px; padding: 10px; background: #1e293b; }
-            button { flex: 1; padding: 12px; border: none; border-radius: 8px; background: #225368; color: #fff; font-weight: bold; font-size: 14px; }
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #070B14; color: #F8FAFC; padding: 14px; }
+            .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+            .title { font-size: 18px; font-weight: 800; }
+            .pill { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 99px; background: rgba(16,185,129,0.15); color: #34D399; border: 1px solid rgba(16,185,129,0.4); }
+            .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+            .card { background: #111827; border: 1px solid #26334D; border-radius: 16px; overflow: hidden; }
+            .chead { padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #26334D; }
+            .cname { font-size: 14px; font-weight: 700; }
+            .badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: #1E293B; color: #94A3B8; }
+            .badge.live { background: rgba(239,68,68,0.2); color: #F87171; border: 1px solid #EF4444; }
+            .vwrap { position: relative; background: #000; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; }
+            video { width: 100%; height: 100%; object-fit: contain; }
+            .ph { position: absolute; color: #64748B; font-size: 12px; }
+            .acts { display: flex; gap: 8px; padding: 10px; }
+            button { flex: 1; background: #1E293B; color: #F8FAFC; border: 1px solid #26334D; padding: 9px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+            .empty { text-align: center; padding: 48px 16px; color: #94A3B8; background: #111827; border: 1px dashed #26334D; border-radius: 16px; }
           </style>
         </head>
         <body>
-          <video id="remoteVideo" autoplay playsinline muted></video>
-          <div id="status">Conectando à câmera...</div>
-          <div class="bar">
-            <button onclick="sendCmd('switch')">Alternar Câmera</button>
-            <button onclick="connect()">Reconectar</button>
+          <div class="top">
+            <div class="title">Central de Câmeras</div>
+            <div class="pill" id="st">Buscando...</div>
+          </div>
+          <div class="grid" id="grid">
+            <div class="empty">Nenhuma câmera online.<br><br>Ative o Modo Câmera nos seus celulares antigos.</div>
           </div>
           <script>
-            const DB_URL = "${firebaseUrl.trimEnd('/')}";
-            const ROOM = "${roomCode}";
-            const ICE_SERVERS = {
-              iceServers: [
-                { urls: "stun:stun.l.google.com:19302" },
-                { urls: "stun:stun1.l.google.com:19302" },
-                { urls: "stun:stun2.l.google.com:19302" }
-              ]
-            };
+            const DB_URL = "$firebaseUrl";
+            const VIEWER_ID = "mob_" + Math.random().toString(36).substring(2, 9);
+            const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
+            const cams = {};
 
-            let pc = null;
-            let pollTimer = null;
-
-            function setStatus(m) { document.getElementById("status").innerText = m; }
-
-            function waitIceGathering(peer, timeoutMs = 2000) {
-              return new Promise((resolve) => {
-                if (peer.iceGatheringState === "complete") return resolve();
-                const timer = setTimeout(resolve, timeoutMs);
-                peer.onicegatheringstatechange = () => {
-                  if (peer.iceGatheringState === "complete") { clearTimeout(timer); resolve(); }
-                };
+            function waitIce(pc, ms = 1800) {
+              return new Promise(r => {
+                if (pc.iceGatheringState === "complete") return r();
+                const t = setTimeout(r, ms);
+                pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); r(); } };
               });
             }
 
-            async function connect() {
-              if (pollTimer) clearInterval(pollTimer);
-              if (pc) { pc.close(); pc = null; }
-              setStatus("Conectando via WebRTC...");
+            async function scan() {
+              try {
+                const res = await fetch(DB_URL + "/vigicam/cameras.json?t=" + Date.now());
+                const data = await res.json();
+                const now = Date.now();
+                const online = [];
+                if (data && typeof data === "object") {
+                  for (const [id, obj] of Object.entries(data)) {
+                    const info = obj && obj.info;
+                    if (info && info.status === "online" && (!info.lastSeen || (now - info.lastSeen) < 45000)) {
+                      online.push(id);
+                      if (!cams[id]) { addCard(id, info.name || id); connect(id); }
+                    }
+                  }
+                }
+                for (const id of Object.keys(cams)) {
+                  if (!online.includes(id)) {
+                    if (cams[id].timer) clearInterval(cams[id].timer);
+                    if (cams[id].pc) cams[id].pc.close();
+                    delete cams[id];
+                    const el = document.getElementById("c-" + id);
+                    if (el) el.remove();
+                  }
+                }
+                const grid = document.getElementById("grid");
+                const emp = grid.querySelector(".empty");
+                if (online.length === 0) {
+                  document.getElementById("st").innerText = "0 online";
+                  if (!emp) grid.innerHTML = '<div class="empty">Nenhuma câmera online.<br><br>Ative o Modo Câmera nos seus celulares antigos.</div>';
+                } else {
+                  if (emp) emp.remove();
+                  document.getElementById("st").innerText = online.length + " online";
+                }
+              } catch (e) {}
+            }
 
-              pc = new RTCPeerConnection(ICE_SERVERS);
+            function addCard(id, name) {
+              const grid = document.getElementById("grid");
+              const emp = grid.querySelector(".empty");
+              if (emp) emp.remove();
+              const d = document.createElement("div");
+              d.className = "card";
+              d.id = "c-" + id;
+              d.innerHTML =
+                '<div class="chead"><span class="cname">' + name + '</span><span class="badge" id="b-' + id + '">CONECTANDO</span></div>' +
+                '<div class="vwrap"><span class="ph" id="p-' + id + '">Conectando WebRTC...</span><video id="v-' + id + '" autoplay playsinline muted></video></div>' +
+                '<div class="acts"><button onclick="cmd(\'' + id + '\',\'switch\')">Alternar Câmera</button><button onclick="connect(\'' + id + '\')">Reconectar</button></div>';
+              grid.appendChild(d);
+              cams[id] = { pc: null, timer: null };
+            }
+
+            async function connect(id) {
+              const e = cams[id]; if (!e) return;
+              if (e.timer) clearInterval(e.timer);
+              if (e.pc) e.pc.close();
+              const pc = new RTCPeerConnection(ICE);
+              e.pc = pc;
               pc.addTransceiver("video", { direction: "recvonly" });
-              pc.ontrack = (e) => {
-                if (e.streams && e.streams[0]) {
-                  document.getElementById("remoteVideo").srcObject = e.streams[0];
-                  setStatus("● AO VIVO (Vídeo liso WebRTC)");
+              pc.ontrack = (ev) => {
+                if (ev.streams && ev.streams[0]) {
+                  document.getElementById("v-" + id).srcObject = ev.streams[0];
+                  document.getElementById("p-" + id).style.display = "none";
+                  const b = document.getElementById("b-" + id);
+                  b.className = "badge live"; b.innerText = "● AO VIVO";
                 }
               };
-
               const offer = await pc.createOffer();
               await pc.setLocalDescription(offer);
-              await waitIceGathering(pc, 2000);
-
+              await waitIce(pc, 1800);
               const offerId = String(Date.now());
-              const roomPath = DB_URL + "/vigicam/" + encodeURIComponent(ROOM) + "/webrtc";
-              await fetch(roomPath + ".json", {
+              const base = DB_URL + "/vigicam/cameras/" + encodeURIComponent(id);
+              await fetch(base + "/offers/" + VIEWER_ID + ".json", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ offerId: offerId, offer: pc.localDescription.sdp })
+                body: JSON.stringify({ offerId: offerId, sdp: pc.localDescription.sdp, ts: Date.now() })
               });
-
-              let tries = 0;
-              pollTimer = setInterval(async () => {
-                tries++;
-                if (tries > 30) { clearInterval(pollTimer); setStatus("Sem resposta da câmera. Toque em Reconectar."); return; }
+              let n = 0;
+              e.timer = setInterval(async () => {
+                if (++n > 25) { clearInterval(e.timer); return; }
                 try {
-                  const r = await fetch(roomPath + "/answer.json?t=" + Date.now());
+                  const r = await fetch(base + "/answers/" + VIEWER_ID + ".json?t=" + Date.now());
                   const a = await r.json();
                   if (a && a.offerId === offerId && a.sdp) {
-                    clearInterval(pollTimer);
+                    clearInterval(e.timer);
                     await pc.setRemoteDescription({ type: "answer", sdp: a.sdp });
                   }
-                } catch (e) {}
+                } catch (err) {}
               }, 700);
             }
 
-            async function sendCmd(action) {
-              await fetch(DB_URL + "/vigicam/" + encodeURIComponent(ROOM) + "/cmd.json", {
+            async function cmd(id, action) {
+              await fetch(DB_URL + "/vigicam/cameras/" + encodeURIComponent(id) + "/cmd.json", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ action: action, ts: Date.now() })
               });
             }
 
-            connect();
+            scan();
+            setInterval(scan, 5000);
           </script>
         </body>
         </html>

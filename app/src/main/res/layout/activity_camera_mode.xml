@@ -2,20 +2,21 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_light">
+    android:background="@color/bg_dark">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:padding="16dp">
 
+        <!-- Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/primary_dark"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="16dp">
+            android:paddingBottom="12dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -24,69 +25,113 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/tvCameraTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="VigiCam"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp"
+                    android:text="Câmera: Sala"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvCameraSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="MODO CÂMERA (WEBRTC)"
-                    android:textColor="#CBD5E1"
-                    android:textSize="11sp" />
+                    android:text="Segundo plano ativo • Pode minimizar o app"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/tvLiveBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@color/accent_red"
+                android:background="@drawable/bg_badge_live"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp"
-                android:text="● PRONTO"
-                android:textColor="#FFFFFF"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:text="● AO VIVO"
+                android:textColor="#F87171"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <WebView
-            android:id="@+id/webViewCamera"
+        <!-- Container do Preview -->
+        <FrameLayout
+            android:id="@+id/previewContainer"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="#000000" />
+            android:background="@drawable/bg_card"
+            android:padding="2dp" />
 
+        <!-- Aviso Segundo Plano -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_badge_green"
+            android:gravity="center"
+            android:padding="10dp"
+            android:text="Você pode sair do app ou apagar a tela: a câmera só para quando clicar em DESATIVAR."
+            android:textColor="#34D399"
+            android:textSize="12sp" />
+
+        <!-- Botões Secundários -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="12dp">
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/btnScreenOff"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:backgroundTint="#FFFFFF"
-                android:text="MODO TELA DESLIGADA (Economia)"
-                android:textColor="@color/text_dark" />
-
-            <Button
+            <TextView
                 android:id="@+id/btnSwitchCamera"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="6dp"
-                android:backgroundTint="@color/primary_teal"
-                android:text="ALTERNAR CÂMERA (TRASEIRA / FRONTAL)"
-                android:textColor="#FFFFFF" />
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_btn_ghost"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="Alternar Câmera"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnScreenOff"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_btn_ghost"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="Tela Escura"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
         </LinearLayout>
+
+        <!-- Botão Principal de Desativar -->
+        <TextView
+            android:id="@+id/btnStopCamera"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_btn_danger"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="■  DESATIVAR CÂMERA"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- Overlay Tela Escura -->
     <FrameLayout
         android:id="@+id/screenOffOverlay"
         android:layout_width="match_parent"
@@ -101,11 +146,10 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
-            android:text="Modo Economia Ativo
-(Câmera WebRTC ativa)
+            android:text="Câmera ativa em modo economia
 
 Toque na tela para voltar"
-            android:textColor="#333333"
+            android:textColor="#2A2A2A"
             android:textSize="14sp" />
     </FrameLayout>
 
