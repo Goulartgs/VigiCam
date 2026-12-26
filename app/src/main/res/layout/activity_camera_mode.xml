@@ -32,9 +32,10 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvCameraSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="MODO CÂMERA (NUVEM + LOCAL)"
+                    android:text="MODO CÂMERA (WEBRTC)"
                     android:textColor="#CBD5E1"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -48,113 +49,41 @@
                 android:paddingEnd="10dp"
                 android:paddingTop="4dp"
                 android:paddingBottom="4dp"
-                android:text="● TRANSMITINDO"
+                android:text="● PRONTO"
                 android:textColor="#FFFFFF"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvBatteryInfo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="#E2E8F0"
-            android:gravity="center"
-            android:padding="6dp"
-            android:text="Bateria: --%"
-            android:textColor="@color/text_dark"
-            android:textSize="12sp" />
-
-        <androidx.camera.view.PreviewView
-            android:id="@+id/previewView"
+        <WebView
+            android:id="@+id/webViewCamera"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:layout_margin="12dp" />
+            android:background="#000000" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
-            android:layout_marginBottom="8dp"
-            android:background="@color/card_white"
-            android:elevation="2dp"
             android:orientation="vertical"
             android:padding="12dp">
-
-            <TextView
-                android:id="@+id/tvCloudInfo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Nuvem: configurando..."
-                android:textColor="@color/accent_green"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvIpAddress"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Wi-Fi Local: http://0.0.0.0:8080"
-                android:textColor="@color/text_muted"
-                android:textIsSelectable="true"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="12dp">
-
-            <Button
-                android:id="@+id/btnToggleStream"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:backgroundTint="@color/accent_red"
-                android:text="■ PARAR TRANSMISSÃO"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold" />
 
             <Button
                 android:id="@+id/btnScreenOff"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="4dp"
+                android:layout_height="46dp"
                 android:backgroundTint="#FFFFFF"
                 android:text="MODO TELA DESLIGADA (Economia)"
                 android:textColor="@color/text_dark" />
 
-            <LinearLayout
+            <Button
+                android:id="@+id/btnSwitchCamera"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/btnTorch"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_marginEnd="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#FFFFFF"
-                    android:text="LANTERNA"
-                    android:textColor="@color/text_dark" />
-
-                <Button
-                    android:id="@+id/btnSwitchCamera"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="#FFFFFF"
-                    android:text="ALTERNAR CÂMERA"
-                    android:textColor="@color/text_dark" />
-            </LinearLayout>
+                android:layout_height="46dp"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="@color/primary_teal"
+                android:text="ALTERNAR CÂMERA (TRASEIRA / FRONTAL)"
+                android:textColor="#FFFFFF" />
         </LinearLayout>
     </LinearLayout>
 
@@ -173,7 +102,7 @@
             android:layout_gravity="center"
             android:gravity="center"
             android:text="Modo Economia Ativo
-(Câmera transmitindo)
+(Câmera WebRTC ativa)
 
 Toque na tela para voltar"
             android:textColor="#333333"

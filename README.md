@@ -1,3 +1,3 @@
-# VigiCam v4 — Pronto para GitHub
+# VigiCam v5 — Vídeo Liso em Tempo Real (WebRTC)
 
-Já configurado com a URL do Firebase (`https://vigicam-e6381-default-rtdb.firebaseio.com`), rotação automática corrigida e workflow do GitHub Actions para gerar o APK na nuvem.
+Versão com WebRTC embutido no APK e no `monitor-pc.html`, já configurada com `https://vigicam-e6381-default-rtdb.firebaseio.com`.

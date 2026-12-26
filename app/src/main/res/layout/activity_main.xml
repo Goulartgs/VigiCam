@@ -26,7 +26,7 @@
             android:layout_marginTop="4dp"
             android:layout_marginBottom="24dp"
             android:gravity="center"
-            android:text="Acesso de qualquer lugar (Internet + Wi-Fi)"
+            android:text="Vídeo liso em tempo real (WebRTC)"
             android:textColor="@color/text_muted"
             android:textSize="14sp" />
 
@@ -89,7 +89,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="18dp"
-            android:text="Transmite pela Internet (4G/Wi-Fi) e também na rede local"
+            android:text="Transmite vídeo contínuo liso pela Internet"
             android:textColor="@color/text_muted"
             android:textSize="12sp" />
 
@@ -107,7 +107,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Assiste a câmera de qualquer Wi-Fi ou 4G/5G"
+            android:text="Assiste em tempo real de qualquer Wi-Fi ou 4G/5G"
             android:textColor="@color/text_muted"
             android:textSize="12sp" />
 
