@@ -10,7 +10,6 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -36,7 +35,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Segundo plano ativo • Pode minimizar o app"
+                    android:text="Pode sair do app • Controle remoto ativo"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -45,18 +44,17 @@
                 android:id="@+id/tvLiveBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_badge_live"
+                android:background="@drawable/bg_badge_green"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp"
                 android:paddingTop="5dp"
                 android:paddingBottom="5dp"
-                android:text="● AO VIVO"
-                android:textColor="#F87171"
+                android:text="● ATIVO"
+                android:textColor="#34D399"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Container do Preview -->
         <FrameLayout
             android:id="@+id/previewContainer"
             android:layout_width="match_parent"
@@ -65,7 +63,6 @@
             android:background="@drawable/bg_card"
             android:padding="2dp" />
 
-        <!-- Aviso Segundo Plano -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -73,11 +70,10 @@
             android:background="@drawable/bg_badge_green"
             android:gravity="center"
             android:padding="10dp"
-            android:text="Você pode sair do app ou apagar a tela: a câmera só para quando clicar em DESATIVAR."
+            android:text="Pode minimizar ou apagar a tela. Você pode ligar e desligar a câmera direto pelo monitor."
             android:textColor="#34D399"
             android:textSize="12sp" />
 
-        <!-- Botões Secundários -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -115,7 +111,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Botão Principal de Desativar -->
         <TextView
             android:id="@+id/btnStopCamera"
             android:layout_width="match_parent"
@@ -125,13 +120,12 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="■  DESATIVAR CÂMERA"
+            android:text="■  DESATIVAR CÂMERA E SERVIÇO"
             android:textColor="#FFFFFF"
-            android:textSize="15sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Overlay Tela Escura -->
     <FrameLayout
         android:id="@+id/screenOffOverlay"
         android:layout_width="match_parent"
@@ -146,7 +140,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
-            android:text="Câmera ativa em modo economia
+            android:text="Modo economia ativo
 
 Toque na tela para voltar"
             android:textColor="#2A2A2A"

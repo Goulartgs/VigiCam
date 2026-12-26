@@ -43,11 +43,14 @@ class MonitorModeActivity : AppCompatActivity() {
             .cname { font-size: 14px; font-weight: 700; }
             .badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: #1E293B; color: #94A3B8; }
             .badge.live { background: rgba(239,68,68,0.2); color: #F87171; border: 1px solid #EF4444; }
+            .badge.standby { background: rgba(245,158,11,0.2); color: #FBBF24; border: 1px solid #F59E0B; }
             .vwrap { position: relative; background: #000; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; }
             video { width: 100%; height: 100%; object-fit: contain; }
-            .ph { position: absolute; color: #64748B; font-size: 12px; }
+            .ph { position: absolute; color: #94A3B8; font-size: 12px; text-align: center; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
             .acts { display: flex; gap: 8px; padding: 10px; }
-            button { flex: 1; background: #1E293B; color: #F8FAFC; border: 1px solid #26334D; padding: 9px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+            button { flex: 1; background: #1E293B; color: #F8FAFC; border: 1px solid #26334D; padding: 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+            button.green { background: #10B981; border: none; color: #fff; }
+            button.red { background: #EF4444; border: none; color: #fff; }
             .empty { text-align: center; padding: 48px 16px; color: #94A3B8; background: #111827; border: 1px dashed #26334D; border-radius: 16px; }
           </style>
         </head>
@@ -57,7 +60,7 @@ class MonitorModeActivity : AppCompatActivity() {
             <div class="pill" id="st">Buscando...</div>
           </div>
           <div class="grid" id="grid">
-            <div class="empty">Nenhuma câmera online.<br><br>Ative o Modo Câmera nos seus celulares antigos.</div>
+            <div class="empty">Nenhum aparelho conectado.<br><br>Ative o Modo Espera ou Modo Câmera nos celulares antigos.</div>
           </div>
           <script>
             const DB_URL = "$firebaseUrl";
@@ -78,20 +81,33 @@ class MonitorModeActivity : AppCompatActivity() {
                 const res = await fetch(DB_URL + "/vigicam/cameras.json?t=" + Date.now());
                 const data = await res.json();
                 const now = Date.now();
-                const online = [];
+                const found = [];
                 if (data && typeof data === "object") {
                   for (const [id, obj] of Object.entries(data)) {
                     const info = obj && obj.info;
-                    if (info && info.status === "online" && (!info.lastSeen || (now - info.lastSeen) < 45000)) {
-                      online.push(id);
-                      if (!cams[id]) { addCard(id, info.name || id); connect(id); }
+                    const okStatus = info && (info.status === "online" || info.status === "standby");
+                    if (okStatus && (!info.lastSeen || (now - info.lastSeen) < 45000)) {
+                      found.push(id);
+                      if (!cams[id]) {
+                        addCard(id, info.name || id, info.status);
+                        if (info.status === "online") connect(id);
+                      } else {
+                        const prev = cams[id].status;
+                        cams[id].status = info.status;
+                        if (info.status === "online" && prev !== "online") {
+                          renderMode(id, "online");
+                          connect(id);
+                        } else if (info.status === "standby" && prev !== "standby") {
+                          closePeer(id);
+                          renderMode(id, "standby");
+                        }
+                      }
                     }
                   }
                 }
                 for (const id of Object.keys(cams)) {
-                  if (!online.includes(id)) {
-                    if (cams[id].timer) clearInterval(cams[id].timer);
-                    if (cams[id].pc) cams[id].pc.close();
+                  if (!found.includes(id)) {
+                    closePeer(id);
                     delete cams[id];
                     const el = document.getElementById("c-" + id);
                     if (el) el.remove();
@@ -99,17 +115,17 @@ class MonitorModeActivity : AppCompatActivity() {
                 }
                 const grid = document.getElementById("grid");
                 const emp = grid.querySelector(".empty");
-                if (online.length === 0) {
-                  document.getElementById("st").innerText = "0 online";
-                  if (!emp) grid.innerHTML = '<div class="empty">Nenhuma câmera online.<br><br>Ative o Modo Câmera nos seus celulares antigos.</div>';
+                if (found.length === 0) {
+                  document.getElementById("st").innerText = "0 aparelhos";
+                  if (!emp) grid.innerHTML = '<div class="empty">Nenhum aparelho conectado.<br><br>Ative o Modo Espera ou Modo Câmera nos celulares antigos.</div>';
                 } else {
                   if (emp) emp.remove();
-                  document.getElementById("st").innerText = online.length + " online";
+                  document.getElementById("st").innerText = found.length + " disponível(is)";
                 }
               } catch (e) {}
             }
 
-            function addCard(id, name) {
+            function addCard(id, name, status) {
               const grid = document.getElementById("grid");
               const emp = grid.querySelector(".empty");
               if (emp) emp.remove();
@@ -117,17 +133,56 @@ class MonitorModeActivity : AppCompatActivity() {
               d.className = "card";
               d.id = "c-" + id;
               d.innerHTML =
-                '<div class="chead"><span class="cname">' + name + '</span><span class="badge" id="b-' + id + '">CONECTANDO</span></div>' +
-                '<div class="vwrap"><span class="ph" id="p-' + id + '">Conectando WebRTC...</span><video id="v-' + id + '" autoplay playsinline muted></video></div>' +
-                '<div class="acts"><button onclick="cmd(\'' + id + '\',\'switch\')">Alternar Câmera</button><button onclick="connect(\'' + id + '\')">Reconectar</button></div>';
+                '<div class="chead"><span class="cname">' + name + '</span><span class="badge" id="b-' + id + '">...</span></div>' +
+                '<div class="vwrap"><div class="ph" id="p-' + id + '"></div><video id="v-' + id + '" autoplay playsinline muted></video></div>' +
+                '<div class="acts" id="a-' + id + '"></div>';
               grid.appendChild(d);
-              cams[id] = { pc: null, timer: null };
+              cams[id] = { pc: null, timer: null, status: status };
+              renderMode(id, status);
+            }
+
+            function renderMode(id, status) {
+              const b = document.getElementById("b-" + id);
+              const p = document.getElementById("p-" + id);
+              const a = document.getElementById("a-" + id);
+              const v = document.getElementById("v-" + id);
+              if (status === "standby") {
+                if (v) v.srcObject = null;
+                if (b) { b.className = "badge standby"; b.innerText = "● EM ESPERA"; }
+                if (p) {
+                  p.style.display = "flex";
+                  p.innerHTML = '<span>Câmera desligada</span><button class="green" style="padding:10px 18px;" onclick="wake(\'' + id + '\')">▶ ATIVAR CÂMERA</button>';
+                }
+                if (a) a.innerHTML = '<button class="green" onclick="wake(\'' + id + '\')">▶ Ligar Câmera</button>';
+              } else {
+                if (b) { b.className = "badge"; b.innerText = "CONECTANDO"; }
+                if (p) { p.style.display = "flex"; p.innerHTML = '<span>Conectando vídeo...</span>'; }
+                if (a) a.innerHTML = '<button class="red" onclick="sleepCam(\'' + id + '\')">■ Desligar</button><button onclick="cmd(\'' + id + '\',\'switch\')">Alternar</button>';
+              }
+            }
+
+            function closePeer(id) {
+              const e = cams[id]; if (!e) return;
+              if (e.timer) { clearInterval(e.timer); e.timer = null; }
+              if (e.pc) { e.pc.close(); e.pc = null; }
+            }
+
+            async function wake(id) {
+              const b = document.getElementById("b-" + id);
+              if (b) b.innerText = "LIGANDO...";
+              await cmd(id, "start");
+            }
+
+            async function sleepCam(id) {
+              closePeer(id);
+              await cmd(id, "stop");
+              if (cams[id]) cams[id].status = "standby";
+              renderMode(id, "standby");
             }
 
             async function connect(id) {
               const e = cams[id]; if (!e) return;
-              if (e.timer) clearInterval(e.timer);
-              if (e.pc) e.pc.close();
+              closePeer(id);
               const pc = new RTCPeerConnection(ICE);
               e.pc = pc;
               pc.addTransceiver("video", { direction: "recvonly" });
@@ -172,7 +227,7 @@ class MonitorModeActivity : AppCompatActivity() {
             }
 
             scan();
-            setInterval(scan, 5000);
+            setInterval(scan, 3000);
           </script>
         </body>
         </html>

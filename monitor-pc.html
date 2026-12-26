@@ -11,8 +11,8 @@
       --surface-2: #1E293B;
       --border: #26334D;
       --primary: #0EA5E9;
-      --primary-hover: #38BDF8;
       --success: #10B981;
+      --warning: #F59E0B;
       --danger: #EF4444;
       --text: #F8FAFC;
       --muted: #94A3B8;
@@ -27,7 +27,7 @@
       flex-direction: column;
     }
     header {
-      background: rgba(17, 24, 39, 0.85);
+      background: rgba(17, 24, 39, 0.88);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       padding: 14px 24px;
@@ -40,122 +40,52 @@
       top: 0;
       z-index: 20;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .brand-icon {
-      width: 36px; height: 36px;
-      border-radius: 10px;
+      width: 36px; height: 36px; border-radius: 10px;
       background: linear-gradient(135deg, #0EA5E9, #2563EB);
       display: flex; align-items: center; justify-content: center;
       font-weight: 800; font-size: 18px;
       box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
     }
-    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand h1 { font-size: 18px; font-weight: 700; }
     .brand span { font-size: 11px; color: var(--muted); display: block; }
-    .toolbar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     input {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 9px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      outline: none;
-      width: 280px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 12px; border-radius: 10px; font-size: 13px; outline: none; width: 280px;
     }
     input:focus { border-color: var(--primary); }
     .btn {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 9px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
     }
     .btn:hover { background: #293852; border-color: #3B4E73; }
-    .btn-primary {
-      background: linear-gradient(135deg, #0EA5E9, #0284C7);
-      border: none;
-    }
-    .btn-primary:hover { filter: brightness(1.1); }
-    .btn-success {
-      background: linear-gradient(135deg, #10B981, #059669);
-      border: none;
-    }
+    .btn-primary { background: linear-gradient(135deg, #0EA5E9, #0284C7); border: none; }
+    .btn-success { background: linear-gradient(135deg, #10B981, #059669); border: none; color: #fff; }
+    .btn-danger { background: linear-gradient(135deg, #EF4444, #DC2626); border: none; color: #fff; }
     .layout-btns {
-      display: flex;
-      background: var(--surface-2);
-      border-radius: 10px;
-      padding: 3px;
-      border: 1px solid var(--border);
+      display: flex; background: var(--surface-2); border-radius: 10px; padding: 3px; border: 1px solid var(--border);
     }
     .layout-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      padding: 6px 10px;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+      background: transparent; border: none; color: var(--muted);
+      padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .layout-btn.active {
-      background: var(--primary);
-      color: #fff;
-    }
-    main {
-      flex: 1;
-      padding: 20px 24px;
-      max-width: 1500px;
-      width: 100%;
-      margin: 0 auto;
-    }
+    .layout-btn.active { background: var(--primary); color: #fff; }
+    main { flex: 1; padding: 20px 24px; max-width: 1500px; width: 100%; margin: 0 auto; }
     .status-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-      gap: 10px;
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
     }
     .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #34D399;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34D399; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
     }
-    .dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      background: #10B981;
-      animation: pulse 1.6s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.8); }
-    }
-    .grid {
-      display: grid;
-      gap: 18px;
-      grid-template-columns: repeat(2, 1fr);
-    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #10B981; animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .grid { display: grid; gap: 18px; grid-template-columns: repeat(2, 1fr); }
     .grid.cols-1 { grid-template-columns: 1fr; max-width: 960px; margin: 0 auto; }
     .grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
     .grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
@@ -164,63 +94,36 @@
       input { width: 100%; }
     }
     .cam-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.35);
     }
     .cam-header {
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border);
-      background: rgba(30, 41, 59, 0.45);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border); background: rgba(30, 41, 59, 0.45);
     }
-    .cam-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .cam-title { font-size: 14px; font-weight: 700; }
     .cam-badge {
-      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
       background: rgba(148, 163, 184, 0.15); color: var(--muted);
     }
     .cam-badge.live { background: rgba(239, 68, 68, 0.2); color: #F87171; border: 1px solid rgba(239,68,68,0.4); }
+    .cam-badge.standby { background: rgba(245, 158, 11, 0.18); color: #FBBF24; border: 1px solid rgba(245,158,11,0.4); }
     .cam-video-wrap {
-      position: relative;
-      background: #000;
-      aspect-ratio: 16 / 9;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
+      position: relative; background: #000; aspect-ratio: 16 / 9;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
     }
-    .cam-video-wrap video {
-      width: 100%; height: 100%; object-fit: contain; background: #000;
-    }
+    .cam-video-wrap video { width: 100%; height: 100%; object-fit: contain; background: #000; }
     .cam-placeholder {
-      position: absolute;
-      color: var(--muted);
-      font-size: 13px;
-      text-align: center;
-      padding: 16px;
+      position: absolute; color: var(--muted); font-size: 13px; text-align: center;
+      padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px;
     }
     .cam-actions {
-      padding: 10px 14px;
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      background: rgba(15, 23, 42, 0.6);
+      padding: 10px 14px; display: flex; gap: 8px; flex-wrap: wrap; background: rgba(15, 23, 42, 0.6);
     }
-    .cam-actions .btn { flex: 1; font-size: 12px; padding: 8px 10px; }
+    .cam-actions .btn { flex: 1; padding: 8px 10px; }
     .empty-state {
-      grid-column: 1 / -1;
-      background: var(--surface);
-      border: 1px dashed var(--border);
-      border-radius: 18px;
-      padding: 54px 20px;
-      text-align: center;
-      color: var(--muted);
+      grid-column: 1 / -1; background: var(--surface); border: 1px dashed var(--border);
+      border-radius: 18px; padding: 54px 20px; text-align: center; color: var(--muted);
     }
     .empty-state h2 { color: var(--text); font-size: 18px; margin-bottom: 8px; }
   </style>
@@ -231,12 +134,12 @@
       <div class="brand-icon">V</div>
       <div>
         <h1>VigiCam Pro</h1>
-        <span>Central Multi-Câmeras em Tempo Real</span>
+        <span>Central Multi-Câmeras • Controle Remoto</span>
       </div>
     </div>
     <div class="toolbar">
       <input id="dbUrl" type="text" placeholder="URL do Firebase Realtime Database" />
-      <button class="btn btn-primary" onclick="scanCameras(true)">Buscar Câmeras</button>
+      <button class="btn btn-primary" onclick="scanCameras(true)">Atualizar</button>
       <div class="layout-btns">
         <button class="layout-btn" onclick="setCols(1, this)">1x1</button>
         <button class="layout-btn active" onclick="setCols(2, this)">2x2</button>
@@ -247,13 +150,13 @@
 
   <main>
     <div class="status-bar">
-      <div class="pill"><span class="dot"></span> <span id="globalStatus">Procurando câmeras online...</span></div>
-      <div style="font-size: 12px; color: var(--muted);">Atualização automática a cada 5s</div>
+      <div class="pill"><span class="dot"></span> <span id="globalStatus">Procurando aparelhos...</span></div>
+      <div style="font-size: 12px; color: var(--muted);">Ligue ou desligue qualquer câmera à distância</div>
     </div>
     <div id="cameraGrid" class="grid cols-2">
       <div class="empty-state">
-        <h2>Nenhuma câmera online no momento</h2>
-        <p>Abra o VigiCam nos seus celulares antigos e ative o <b>Modo Câmera</b>. Elas aparecerão aqui automaticamente.</p>
+        <h2>Nenhum aparelho conectado</h2>
+        <p>Abra o VigiCam Pro nos celulares antigos e ative o <b>Modo Câmera</b> ou o <b>Modo Espera</b>.</p>
       </div>
     </div>
   </main>
@@ -269,19 +172,17 @@
       ]
     };
 
-    const activeCams = {}; // camId -> { pc, pollTimer, info }
+    const activeCams = {}; // camId -> { pc, pollTimer, name, status }
     let dbUrl = "";
 
     window.onload = () => {
-      const saved = localStorage.getItem("vigicam_db") || DEFAULT_DB;
-      document.getElementById("dbUrl").value = saved;
+      document.getElementById("dbUrl").value = localStorage.getItem("vigicam_db") || DEFAULT_DB;
       scanCameras(false);
-      setInterval(() => scanCameras(false), 5000);
+      setInterval(() => scanCameras(false), 3000);
     };
 
     function setCols(n, btn) {
-      const grid = document.getElementById("cameraGrid");
-      grid.className = "grid cols-" + n;
+      document.getElementById("cameraGrid").className = "grid cols-" + n;
       document.querySelectorAll(".layout-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
     }
@@ -305,47 +206,54 @@
         const res = await fetch(`${dbUrl}/vigicam/cameras.json?t=${Date.now()}`);
         const data = await res.json();
         const now = Date.now();
-        const onlineIds = [];
+        const foundIds = [];
 
         if (data && typeof data === "object") {
           for (const [camId, camObj] of Object.entries(data)) {
             const info = camObj && camObj.info;
-            if (info && info.status === "online" && (!info.lastSeen || (now - info.lastSeen) < 45000)) {
-              onlineIds.push(camId);
-              if (!activeCams[camId]) {
-                addCameraCard(camId, info.name || camId);
-                connectCamera(camId);
-              } else if (forceReconnect) {
-                connectCamera(camId);
+            const validStatus = info && (info.status === "online" || info.status === "standby");
+            if (validStatus && (!info.lastSeen || (now - info.lastSeen) < 45000)) {
+              foundIds.push(camId);
+              const isNew = !activeCams[camId];
+              if (isNew) {
+                addCameraCard(camId, info.name || camId, info.status);
+                if (info.status === "online") connectCamera(camId);
+              } else {
+                const prevStatus = activeCams[camId].status;
+                activeCams[camId].status = info.status;
+                if (info.status === "online" && (prevStatus !== "online" || forceReconnect)) {
+                  updateCardMode(camId, "online");
+                  connectCamera(camId);
+                } else if (info.status === "standby" && prevStatus !== "standby") {
+                  disconnectPeer(camId);
+                  updateCardMode(camId, "standby");
+                }
               }
             }
           }
         }
 
-        // Remover câmeras que ficaram offline
         for (const existingId of Object.keys(activeCams)) {
-          if (!onlineIds.includes(existingId)) {
-            removeCameraCard(existingId);
-          }
+          if (!foundIds.includes(existingId)) removeCameraCard(existingId);
         }
 
         const grid = document.getElementById("cameraGrid");
         const emptyEl = grid.querySelector(".empty-state");
-        if (onlineIds.length === 0) {
-          document.getElementById("globalStatus").innerText = "Nenhuma câmera online";
+        if (foundIds.length === 0) {
+          document.getElementById("globalStatus").innerText = "Nenhum aparelho conectado";
           if (!emptyEl) {
-            grid.innerHTML = `<div class="empty-state"><h2>Nenhuma câmera online no momento</h2><p>Abra o VigiCam nos seus celulares antigos e ative o <b>Modo Câmera</b>. Elas aparecerão aqui automaticamente.</p></div>`;
+            grid.innerHTML = `<div class="empty-state"><h2>Nenhum aparelho conectado</h2><p>Abra o VigiCam Pro nos celulares antigos e ative o <b>Modo Câmera</b> ou o <b>Modo Espera</b>.</p></div>`;
           }
         } else {
           if (emptyEl) emptyEl.remove();
-          document.getElementById("globalStatus").innerText = `${onlineIds.length} câmera(s) online`;
+          document.getElementById("globalStatus").innerText = `${foundIds.length} aparelho(s) disponível(is)`;
         }
       } catch (e) {
         document.getElementById("globalStatus").innerText = "Erro ao consultar Firebase";
       }
     }
 
-    function addCameraCard(camId, camName) {
+    function addCameraCard(camId, camName, status) {
       const grid = document.getElementById("cameraGrid");
       const emptyEl = grid.querySelector(".empty-state");
       if (emptyEl) emptyEl.remove();
@@ -356,45 +264,96 @@
       card.innerHTML = `
         <div class="cam-header">
           <div class="cam-title">${camName}</div>
-          <span class="cam-badge" id="badge-${camId}">CONECTANDO...</span>
+          <span class="cam-badge" id="badge-${camId}">...</span>
         </div>
         <div class="cam-video-wrap">
-          <div class="cam-placeholder" id="ph-${camId}">Estabelecendo conexão WebRTC...</div>
+          <div class="cam-placeholder" id="ph-${camId}"></div>
           <video id="vid-${camId}" autoplay playsinline muted></video>
         </div>
-        <div class="cam-actions">
-          <button class="btn" onclick="sendCmd('${camId}', 'switch')">Alternar Câmera</button>
-          <button class="btn" onclick="takeSnapshot('${camId}', '${camName}')">Tirar Foto</button>
-          <button class="btn" onclick="toggleFullscreen('${camId}')">Tela Cheia</button>
-          <button class="btn btn-primary" onclick="connectCamera('${camId}')">Reconectar</button>
-        </div>
+        <div class="cam-actions" id="acts-${camId}"></div>
       `;
       grid.appendChild(card);
-      activeCams[camId] = { pc: null, pollTimer: null, name: camName };
+      activeCams[camId] = { pc: null, pollTimer: null, name: camName, status: status };
+      updateCardMode(camId, status);
+    }
+
+    function updateCardMode(camId, status) {
+      const entry = activeCams[camId];
+      if (!entry) return;
+      const badge = document.getElementById("badge-" + camId);
+      const ph = document.getElementById("ph-" + camId);
+      const acts = document.getElementById("acts-" + camId);
+      const vid = document.getElementById("vid-" + camId);
+
+      if (status === "standby") {
+        if (vid) vid.srcObject = null;
+        if (badge) { badge.className = "cam-badge standby"; badge.innerText = "● EM ESPERA"; }
+        if (ph) {
+          ph.style.display = "flex";
+          ph.innerHTML = `
+            <div>Câmera desligada (Modo Espera)</div>
+            <button class="btn btn-success" style="padding:12px 22px;font-size:14px;" onclick="wakeCamera('${camId}')">▶ ATIVAR CÂMERA AGORA</button>
+          `;
+        }
+        if (acts) {
+          acts.innerHTML = `
+            <button class="btn btn-success" onclick="wakeCamera('${camId}')">▶ Ligar Câmera</button>
+          `;
+        }
+      } else {
+        if (badge) { badge.className = "cam-badge"; badge.innerText = "CONECTANDO..."; }
+        if (ph) {
+          ph.style.display = "flex";
+          ph.innerHTML = `<div>Conectando vídeo ao vivo (WebRTC)...</div>`;
+        }
+        if (acts) {
+          acts.innerHTML = `
+            <button class="btn btn-danger" onclick="sleepCamera('${camId}')">■ Desligar</button>
+            <button class="btn" onclick="sendCmd('${camId}', 'switch')">Alternar</button>
+            <button class="btn" onclick="takeSnapshot('${camId}', '${entry.name}')">Foto</button>
+            <button class="btn" onclick="toggleFullscreen('${camId}')">Tela Cheia</button>
+          `;
+        }
+      }
+    }
+
+    function disconnectPeer(camId) {
+      const entry = activeCams[camId];
+      if (!entry) return;
+      if (entry.pollTimer) { clearInterval(entry.pollTimer); entry.pollTimer = null; }
+      if (entry.pc) { entry.pc.close(); entry.pc = null; }
     }
 
     function removeCameraCard(camId) {
-      const entry = activeCams[camId];
-      if (entry) {
-        if (entry.pollTimer) clearInterval(entry.pollTimer);
-        if (entry.pc) entry.pc.close();
-        delete activeCams[camId];
-      }
+      disconnectPeer(camId);
+      delete activeCams[camId];
       const card = document.getElementById("card-" + camId);
       if (card) card.remove();
+    }
+
+    async function wakeCamera(camId) {
+      const ph = document.getElementById("ph-" + camId);
+      const badge = document.getElementById("badge-" + camId);
+      if (badge) badge.innerText = "LIGANDO...";
+      if (ph) ph.innerHTML = `<div>Enviando comando para ligar câmera...</div>`;
+      await sendCmd(camId, "start");
+    }
+
+    async function sleepCamera(camId) {
+      disconnectPeer(camId);
+      await sendCmd(camId, "stop");
+      if (activeCams[camId]) activeCams[camId].status = "standby";
+      updateCardMode(camId, "standby");
     }
 
     async function connectCamera(camId) {
       const entry = activeCams[camId];
       if (!entry) return;
-      if (entry.pollTimer) clearInterval(entry.pollTimer);
-      if (entry.pc) { entry.pc.close(); entry.pc = null; }
+      disconnectPeer(camId);
 
       const badge = document.getElementById("badge-" + camId);
       const ph = document.getElementById("ph-" + camId);
       const vid = document.getElementById("vid-" + camId);
-      if (badge) { badge.className = "cam-badge"; badge.innerText = "CONECTANDO..."; }
-      if (ph) { ph.style.display = "block"; ph.innerText = "Conectando via WebRTC..."; }
 
       try {
         const pc = new RTCPeerConnection(ICE_SERVERS);

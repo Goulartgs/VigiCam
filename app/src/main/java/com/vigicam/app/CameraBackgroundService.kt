@@ -51,6 +51,7 @@ class CameraBackgroundService : Service() {
             return START_NOT_STICKY
         }
 
+        val startMode = intent?.getStringExtra("start_mode") ?: "online"
         val prefs = getSharedPreferences("vigicam_prefs", MODE_PRIVATE)
         val url = prefs.getString("firebase_url", MainActivity.DEFAULT_FIREBASE_URL) ?: MainActivity.DEFAULT_FIREBASE_URL
         val name = prefs.getString("camera_name", "Sala") ?: "Sala"
@@ -72,7 +73,13 @@ class CameraBackgroundService : Service() {
 
         if (!isRunning || sharedWebView == null) {
             isRunning = true
-            initWebView(activeFirebaseUrl, activeCameraId, activeCameraName)
+            initWebView(activeFirebaseUrl, activeCameraId, activeCameraName, startMode)
+        } else {
+            if (startMode == "online") {
+                sharedWebView?.evaluateJavascript("window.turnOnCamera && window.turnOnCamera();", null)
+            } else if (startMode == "standby") {
+                sharedWebView?.evaluateJavascript("window.turnOffCamera && window.turnOffCamera();", null)
+            }
         }
 
         return START_STICKY
@@ -87,7 +94,7 @@ class CameraBackgroundService : Service() {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun initWebView(dbUrl: String, camId: String, camName: String) {
+    private fun initWebView(dbUrl: String, camId: String, camName: String, initialMode: String) {
         val wv = WebView(applicationContext)
         wv.settings.javaScriptEnabled = true
         wv.settings.domStorageEnabled = true
@@ -107,17 +114,28 @@ class CameraBackgroundService : Service() {
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <style>
             body { margin: 0; background: #070B14; color: #F8FAFC; font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; }
-            video { width: 100%; flex: 1; object-fit: cover; background: #000; }
-            #status { padding: 8px; font-size: 12px; text-align: center; background: #111827; color: #34D399; }
+            .wrap { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; background: #000; }
+            video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+            #standbyBox { position: absolute; text-align: center; padding: 24px; color: #FBBF24; display: none; }
+            #standbyBox h3 { margin: 0 0 8px 0; font-size: 18px; }
+            #standbyBox p { margin: 0; font-size: 13px; color: #94A3B8; }
+            #status { padding: 10px; font-size: 12px; text-align: center; background: #111827; color: #34D399; }
           </style>
         </head>
         <body>
-          <video id="localVideo" autoplay playsinline muted></video>
-          <div id="status">Iniciando câmera em segundo plano...</div>
+          <div class="wrap">
+            <video id="localVideo" autoplay playsinline muted></video>
+            <div id="standbyBox">
+              <h3>MODO ESPERA ATIVO</h3>
+              <p>Câmera desligada economizando bateria.<br>Clique em <b>Ligar Câmera</b> no monitor para ativar à distância.</p>
+            </div>
+          </div>
+          <div id="status">Iniciando...</div>
           <script>
             const DB_URL = "$dbUrl";
             const CAM_ID = "$camId";
             const CAM_NAME = "$safeName";
+            const INITIAL_MODE = "$initialMode";
             const BASE = DB_URL + "/vigicam/cameras/" + encodeURIComponent(CAM_ID);
             const ICE_SERVERS = {
               iceServers: [
@@ -129,11 +147,22 @@ class CameraBackgroundService : Service() {
 
             let localStream = null;
             let facingMode = "environment";
-            const peers = {}; // viewerId -> { pc, offerId }
+            let camState = INITIAL_MODE === "standby" ? "standby" : "online";
+            const peers = {};
 
             function setStatus(msg) {
               const el = document.getElementById("status");
               if (el) el.innerText = msg;
+            }
+
+            async function sendHeartbeat() {
+              try {
+                await fetch(BASE + "/info.json", {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: CAM_ID, name: CAM_NAME, status: camState, lastSeen: Date.now() })
+                });
+              } catch (e) {}
             }
 
             async function startCamera() {
@@ -143,8 +172,13 @@ class CameraBackgroundService : Service() {
                   video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24 } },
                   audio: false
                 });
-                document.getElementById("localVideo").srcObject = localStream;
-                setStatus("● Online em 2º plano (" + CAM_NAME + ")");
+                const vid = document.getElementById("localVideo");
+                vid.srcObject = localStream;
+                vid.style.display = "block";
+                document.getElementById("standbyBox").style.display = "none";
+                camState = "online";
+                setStatus("● Câmera LIGADA em 2º plano (" + CAM_NAME + ")");
+                sendHeartbeat();
 
                 const newTrack = localStream.getVideoTracks()[0];
                 for (const key of Object.keys(peers)) {
@@ -156,9 +190,31 @@ class CameraBackgroundService : Service() {
               }
             }
 
+            window.turnOnCamera = function() {
+              startCamera();
+            };
+
+            window.turnOffCamera = function() {
+              camState = "standby";
+              if (localStream) {
+                localStream.getTracks().forEach(t => t.stop());
+                localStream = null;
+              }
+              for (const key of Object.keys(peers)) {
+                try { peers[key].pc.close(); } catch (e) {}
+                delete peers[key];
+              }
+              const vid = document.getElementById("localVideo");
+              vid.srcObject = null;
+              vid.style.display = "none";
+              document.getElementById("standbyBox").style.display = "block";
+              setStatus("● Em espera (pronto para ligar pelo monitor)");
+              sendHeartbeat();
+            };
+
             window.switchCamera = function() {
               facingMode = (facingMode === "environment") ? "user" : "environment";
-              startCamera();
+              if (camState === "online") startCamera();
             };
 
             window.shutdownCamera = function() {
@@ -178,18 +234,8 @@ class CameraBackgroundService : Service() {
               });
             }
 
-            async function sendHeartbeat() {
-              try {
-                await fetch(BASE + "/info.json", {
-                  method: "PUT",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ id: CAM_ID, name: CAM_NAME, status: "online", lastSeen: Date.now() })
-                });
-              } catch (e) {}
-            }
-
             async function handleViewerOffer(viewerId, offerId, sdp) {
-              if (!localStream) return;
+              if (!localStream || camState !== "online") return;
               if (peers[viewerId]) {
                 try { peers[viewerId].pc.close(); } catch (e) {}
               }
@@ -199,7 +245,7 @@ class CameraBackgroundService : Service() {
 
               pc.onconnectionstatechange = () => {
                 if (pc.connectionState === "connected") {
-                  setStatus("● Transmitindo ao vivo (" + Object.keys(peers).length + " conectado)");
+                  setStatus("● Transmitindo ao vivo (" + Object.keys(peers).length + " assistindo)");
                 } else if (pc.connectionState === "failed" || pc.connectionState === "closed") {
                   delete peers[viewerId];
                 }
@@ -219,35 +265,45 @@ class CameraBackgroundService : Service() {
 
             async function pollSignals() {
               try {
-                const res = await fetch(BASE + "/offers.json?t=" + Date.now());
-                const offers = await res.json();
-                if (offers && typeof offers === "object") {
-                  for (const [viewerId, data] of Object.entries(offers)) {
-                    if (data && data.offerId && data.sdp) {
-                      const existing = peers[viewerId];
-                      if (!existing || existing.offerId !== data.offerId) {
-                        handleViewerOffer(viewerId, data.offerId, data.sdp);
-                      }
-                    }
+                const cRes = await fetch(BASE + "/cmd.json?t=" + Date.now());
+                const cmd = await cRes.json();
+                if (cmd && cmd.action) {
+                  await fetch(BASE + "/cmd.json", { method: "DELETE" });
+                  if (cmd.action === "start") {
+                    window.turnOnCamera();
+                  } else if (cmd.action === "stop") {
+                    window.turnOffCamera();
+                  } else if (cmd.action === "switch") {
+                    window.switchCamera();
                   }
                 }
               } catch (e) {}
 
-              try {
-                const cRes = await fetch(BASE + "/cmd.json?t=" + Date.now());
-                const cmd = await cRes.json();
-                if (cmd && cmd.action === "switch") {
-                  await fetch(BASE + "/cmd.json", { method: "DELETE" });
-                  window.switchCamera();
-                }
-              } catch (e) {}
+              if (camState === "online" && localStream) {
+                try {
+                  const res = await fetch(BASE + "/offers.json?t=" + Date.now());
+                  const offers = await res.json();
+                  if (offers && typeof offers === "object") {
+                    for (const [viewerId, data] of Object.entries(offers)) {
+                      if (data && data.offerId && data.sdp) {
+                        const existing = peers[viewerId];
+                        if (!existing || existing.offerId !== data.offerId) {
+                          handleViewerOffer(viewerId, data.offerId, data.sdp);
+                        }
+                      }
+                    }
+                  }
+                } catch (e) {}
+              }
             }
 
-            startCamera().then(() => {
-              sendHeartbeat();
-              setInterval(sendHeartbeat, 10000);
-              setInterval(pollSignals, 1200);
-            });
+            if (INITIAL_MODE === "standby") {
+              window.turnOffCamera();
+            } else {
+              startCamera();
+            }
+            setInterval(sendHeartbeat, 8000);
+            setInterval(pollSignals, 1200);
           </script>
         </body>
         </html>
@@ -299,7 +355,7 @@ class CameraBackgroundService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "VigiCam Câmera Ativa",
+                "VigiCam Pro Segundo Plano",
                 NotificationManager.IMPORTANCE_LOW
             )
             val manager = getSystemService(NotificationManager::class.java)
@@ -324,11 +380,11 @@ class CameraBackgroundService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("VigiCam Pro • $camName")
-            .setContentText("Câmera ativa em segundo plano. Toque para abrir.")
+            .setContentText("Controle remoto ativo em segundo plano.")
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .setOngoing(true)
             .setContentIntent(openPi)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "DESATIVAR CÂMERA", stopPi)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "DESATIVAR", stopPi)
             .build()
     }
 

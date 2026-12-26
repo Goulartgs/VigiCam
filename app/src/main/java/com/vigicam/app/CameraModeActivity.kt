@@ -23,6 +23,7 @@ class CameraModeActivity : AppCompatActivity() {
     private lateinit var previewContainer: FrameLayout
     private lateinit var screenOffOverlay: FrameLayout
     private lateinit var tvCameraTitle: TextView
+    private var requestedStartMode: String = "online"
 
     private val stopReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -33,6 +34,8 @@ class CameraModeActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_camera_mode)
+
+        requestedStartMode = intent.getStringExtra("start_mode") ?: "online"
 
         previewContainer = findViewById(R.id.previewContainer)
         screenOffOverlay = findViewById(R.id.screenOffOverlay)
@@ -105,12 +108,11 @@ class CameraModeActivity : AppCompatActivity() {
     }
 
     private fun startAndAttachService() {
-        if (!CameraBackgroundService.isRunning) {
-            val intent = Intent(this, CameraBackgroundService::class.java).apply {
-                action = CameraBackgroundService.ACTION_START
-            }
-            ContextCompat.startForegroundService(this, intent)
+        val intent = Intent(this, CameraBackgroundService::class.java).apply {
+            action = CameraBackgroundService.ACTION_START
+            putExtra("start_mode", requestedStartMode)
         }
+        ContextCompat.startForegroundService(this, intent)
         previewContainer.postDelayed({ attachWebView() }, 250)
     }
 

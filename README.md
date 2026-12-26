@@ -1,5 +1,4 @@
-# VigiCam Pro v6 — Segundo Plano + Multi-Câmeras + Visual Moderno
+# VigiCam Pro v7 — Ativação Remota (Modo Espera) + Multi-Câmeras + Segundo Plano
 
-- **Segundo Plano Real:** Serviço Android em primeiro plano (`CameraBackgroundService`) com WakeLock e notificação fixa. A câmera continua ativa mesmo saindo do app e só para quando você toca em **DESATIVAR CÂMERA**.
-- **Multi-Câmeras Simultâneas:** Dê um nome para cada celular (ex: `Sala`, `Garagem`, `Quarto`) e assista todos ao mesmo tempo na grade 1x1, 2x2 ou 3x3 no PC (`monitor-pc.html`) ou no celular.
+- **Ativar e Desligar a Câmera pelo Monitor:** Deixe o celular antigo em **Modo Espera** (câmera desligada em segundo plano) e aperte **▶ ATIVAR CÂMERA** ou **■ Desligar** direto pelo PC ou outro celular.
 - **Firebase pré-configurado:** `https://vigicam-e6381-default-rtdb.firebaseio.com`

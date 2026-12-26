@@ -34,23 +34,24 @@ class MainActivity : AppCompatActivity() {
         etFirebaseUrl.setText(if (savedUrl.isNotBlank()) savedUrl else DEFAULT_FIREBASE_URL)
         etCameraName.setText(prefs.getString("camera_name", "Sala"))
 
-        findViewById<LinearLayout>(R.id.btnCameraMode).setOnClickListener {
-            val url = etFirebaseUrl.text.toString().trim()
-            if (!url.startsWith("http")) {
-                Toast.makeText(this, "Informe a URL do Firebase", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+        findViewById<LinearLayout>(R.id.btnStandbyMode).setOnClickListener {
+            if (!validateAndSave()) return@setOnClickListener
+            val i = Intent(this, CameraModeActivity::class.java).apply {
+                putExtra("start_mode", "standby")
             }
-            savePrefs()
-            startActivity(Intent(this, CameraModeActivity::class.java))
+            startActivity(i)
+        }
+
+        findViewById<LinearLayout>(R.id.btnCameraMode).setOnClickListener {
+            if (!validateAndSave()) return@setOnClickListener
+            val i = Intent(this, CameraModeActivity::class.java).apply {
+                putExtra("start_mode", "online")
+            }
+            startActivity(i)
         }
 
         findViewById<LinearLayout>(R.id.btnMonitorMode).setOnClickListener {
-            val url = etFirebaseUrl.text.toString().trim()
-            if (!url.startsWith("http")) {
-                Toast.makeText(this, "Informe a URL do Firebase", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            savePrefs()
+            if (!validateAndSave()) return@setOnClickListener
             startActivity(Intent(this, MonitorModeActivity::class.java))
         }
     }
@@ -62,17 +63,22 @@ class MainActivity : AppCompatActivity() {
             tvCameraBtnTitle.text = "ABRIR CÂMERA ATIVA (${CameraBackgroundService.activeCameraName})"
         } else {
             tvActiveBanner.visibility = View.GONE
-            tvCameraBtnTitle.text = "ATIVAR MODO CÂMERA"
+            tvCameraBtnTitle.text = "ATIVAR CÂMERA AGORA (AO VIVO)"
         }
     }
 
-    private fun savePrefs() {
+    private fun validateAndSave(): Boolean {
         val url = etFirebaseUrl.text.toString().trim().trimEnd('/')
+        if (!url.startsWith("http")) {
+            Toast.makeText(this, "Informe a URL do Firebase", Toast.LENGTH_SHORT).show()
+            return false
+        }
         val name = etCameraName.text.toString().trim().ifEmpty { "Camera" }
         getSharedPreferences("vigicam_prefs", MODE_PRIVATE)
             .edit()
             .putString("firebase_url", url)
             .putString("camera_name", name)
             .apply()
+        return true
     }
 }
