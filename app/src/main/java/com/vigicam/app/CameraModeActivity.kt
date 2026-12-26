@@ -1,10 +1,12 @@
 package com.vigicam.app
 
 import android.Manifest
-import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ImageFormat
+import android.graphics.Matrix
 import android.graphics.Rect
 import android.graphics.YuvImage
 import android.os.BatteryManager
@@ -190,9 +192,27 @@ class CameraModeActivity : AppCompatActivity() {
             uBuffer.get(nv21, ySize + vSize, uSize)
 
             val yuvImage = YuvImage(nv21, ImageFormat.NV21, image.width, image.height, null)
-            val out = ByteArrayOutputStream()
-            yuvImage.compressToJpeg(Rect(0, 0, image.width, image.height), 60, out)
-            out.toByteArray()
+            val rawOut = ByteArrayOutputStream()
+            yuvImage.compressToJpeg(Rect(0, 0, image.width, image.height), 75, rawOut)
+            val rawBytes = rawOut.toByteArray()
+
+            val rotation = image.imageInfo.rotationDegrees
+            if (rotation == 0) {
+                return rawBytes
+            }
+
+            val bitmap = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size) ?: return rawBytes
+            val matrix = Matrix().apply {
+                postRotate(rotation.toFloat())
+            }
+            val rotatedBitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+            bitmap.recycle()
+
+            val rotatedOut = ByteArrayOutputStream()
+            rotatedBitmap.compress(Bitmap.CompressFormat.JPEG, 65, rotatedOut)
+            rotatedBitmap.recycle()
+
+            rotatedOut.toByteArray()
         } catch (_: Exception) {
             null
         }
